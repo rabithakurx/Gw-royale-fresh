@@ -1,3 +1,4 @@
+cat << 'EOF' > ~/gw_royale_fresh/bot.py
 import os
 import json
 import asyncio
@@ -280,7 +281,7 @@ async def handle_setup_step(update: Update, context: ContextTypes.DEFAULT_TYPE, 
             "prize": data["prize"],
             "winners_count": winners_count,
             "prize_breakdown": prize_breakdown,
-            "players": {},  # uid: {"name": str, "rolls": [], "total": 0}
+            "players": {},
             "turn_order": [],
             "turn_idx": 0,
             "timer_task": None,
@@ -568,7 +569,7 @@ async def track_message_and_setup(update: Update, context: ContextTypes.DEFAULT_
     if key in setup_sessions:
         await handle_setup_step(update, context, key)
 
-def main():
+async def run_bot():
     threading.Thread(target=run_flask, daemon=True).start()
 
     app = Application.builder().token(BOT_TOKEN).build()
@@ -587,7 +588,18 @@ def main():
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, track_message_and_setup))
 
     logger.info("Fresh Royale & Dice Bot started...")
-    app.run_polling(drop_pending_updates=True)
+    await app.initialize()
+    await app.start()
+    await app.updater.start_polling(drop_pending_updates=True)
+
+    try:
+        while True:
+            await asyncio.sleep(3600)
+    finally:
+        await app.updater.stop()
+        await app.stop()
+        await app.shutdown()
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(run_bot())
+EOF
